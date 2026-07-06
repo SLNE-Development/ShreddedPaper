@@ -33,7 +33,7 @@ public class ShreddedPaperConfiguration extends ConfigurationPart {
         public int regionSize = 8;
         public boolean runUnsupportedPluginsInSync = true;
         public boolean allowUnsupportedPluginsToModifyChunksViaGlobalScheduler = true;
-
+        public List<String> pluginsToRunInSync = List.of();
     }
 
     public Optimizations optimizations;

@@ -45,9 +45,15 @@ public class SynchronousPluginExecution {
     public static void execute(Plugin plugin, RunnableWithException runnable) throws Exception {
         ShreddedPaperConfiguration config = ShreddedPaperConfiguration.get();
         if (plugin == null || config == null || !config.multithreading.runUnsupportedPluginsInSync || plugin.getPluginMeta().isFoliaSupported() || TickThread.isShutdownThread()) {
-            // Multi-thread safe plugin, run it straight away
-            runnable.run();
-            return;
+            if (config != null && plugin != null) {
+                if (!config.multithreading.pluginsToRunInSync.contains(plugin.getName())) {
+                    runnable.run();
+                }
+            } else {
+                // Multi-thread safe plugin, run it straight away
+                runnable.run();
+                return;
+            }
         }
 
         // Lock the plugins in a predictable order to prevent deadlocks
