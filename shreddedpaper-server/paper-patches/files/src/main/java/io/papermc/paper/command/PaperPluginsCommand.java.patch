@@ -1,10 +1,11 @@
 --- a/src/main/java/io/papermc/paper/command/PaperPluginsCommand.java
 +++ b/src/main/java/io/papermc/paper/command/PaperPluginsCommand.java
-@@ -6,6 +_,7 @@
+@@ -6,6 +_,8 @@
  import com.mojang.brigadier.tree.LiteralCommandNode;
  import io.leangen.geantyref.GenericTypeReflector;
  import io.leangen.geantyref.TypeToken;
 +import io.multipaper.shreddedpaper.config.ShreddedPaperConfiguration;
++import io.multipaper.shreddedpaper.threading.SynchronousPluginExecution;
  import io.papermc.paper.command.brigadier.CommandSourceStack;
  import io.papermc.paper.command.brigadier.Commands;
  import io.papermc.paper.plugin.configuration.PluginMeta;
@@ -36,7 +37,7 @@
          }
 +
 +        // ShreddedPaper start
-+        if (provider instanceof SpigotPluginProvider spigotPluginProvider && ShreddedPaperConfiguration.get().multithreading.threadCount != 1 && !spigotPluginProvider.getMeta().isFoliaSupported()) {
++        if (provider instanceof SpigotPluginProvider spigotPluginProvider && ShreddedPaperConfiguration.get().multithreading.threadCount != 1 && !SynchronousPluginExecution.isEffectivelyFoliaSupported(spigotPluginProvider.getMeta())) {
 +            builder.append(NON_FOLIA_PLUGIN_STAR);
 +        }
 +        // ShreddedPaper end

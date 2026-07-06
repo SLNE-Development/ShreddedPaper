@@ -2,6 +2,7 @@ package io.multipaper.shreddedpaper.threading;
 
 import ca.spottedleaf.moonrise.common.util.TickThread;
 import com.mojang.logging.LogUtils;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.Plugin;
 import org.slf4j.Logger;
 import io.multipaper.shreddedpaper.config.ShreddedPaperConfiguration;
@@ -32,6 +33,15 @@ public class SynchronousPluginExecution {
         return pluginRef == null ? null : pluginRef.get();
     }
 
+    // Whether the plugin should be treated as Folia-supported, taking the manual pluginsToRunInSync override into account
+    public static boolean isEffectivelyFoliaSupported(PluginMeta pluginMeta) {
+        ShreddedPaperConfiguration config = ShreddedPaperConfiguration.get();
+        if (config != null && config.multithreading.pluginsToRunInSync.contains(pluginMeta.getName())) {
+            return false;
+        }
+        return pluginMeta.isFoliaSupported();
+    }
+
     public static void executeNoException(Plugin plugin, RunnableWithException runnable) {
         try {
             execute(plugin, runnable);
@@ -44,16 +54,16 @@ public class SynchronousPluginExecution {
 
     public static void execute(Plugin plugin, RunnableWithException runnable) throws Exception {
         ShreddedPaperConfiguration config = ShreddedPaperConfiguration.get();
-        if (plugin == null || config == null || !config.multithreading.runUnsupportedPluginsInSync || plugin.getPluginMeta().isFoliaSupported() || TickThread.isShutdownThread()) {
-            if (config != null && plugin != null) {
-                if (!config.multithreading.pluginsToRunInSync.contains(plugin.getName())) {
-                    runnable.run();
-                }
-            } else {
-                // Multi-thread safe plugin, run it straight away
-                runnable.run();
-                return;
-            }
+        if (plugin == null || config == null || TickThread.isShutdownThread()) {
+            // Multi-thread safe plugin, run it straight away
+            runnable.run();
+            return;
+        }
+
+        if (!config.multithreading.runUnsupportedPluginsInSync || isEffectivelyFoliaSupported(plugin.getPluginMeta())) {
+            // Multi-thread safe plugin, run it straight away
+            runnable.run();
+            return;
         }
 
         // Lock the plugins in a predictable order to prevent deadlocks
@@ -146,7 +156,7 @@ public class SynchronousPluginExecution {
     }
 
     private static boolean fillPluginsToLock(Plugin plugin, TreeSet<String> pluginsToLock, List<String> parentList) {
-        if (plugin.getPluginMeta().isFoliaSupported()) {
+        if (isEffectivelyFoliaSupported(plugin.getPluginMeta())) {
             // Multi-thread safe plugin, we don't need to lock it
             return false;
         }
